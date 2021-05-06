@@ -35,16 +35,6 @@ cloud.robots_txt:
     requirements:
         _method: GET
 
-# ACL API
-#cloud.api.acl.get:
-#    pattern: /api/acl-permissions/{id}
-#    defaults:
-#        _action: get
-#        _controller: cloud.api.acl_controller
-#    requirements:
-#        _method: GET
-#        id: \d+
-
 # MailChimp API
 cloud.api.mailchimp.get_information:
     pattern: /api/mailchimp/get-information

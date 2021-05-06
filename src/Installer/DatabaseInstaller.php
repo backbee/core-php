@@ -29,7 +29,6 @@ use Doctrine\DBAL\DriverManager;
 use Doctrine\DBAL\Platforms\MySqlPlatform;
 use Exception;
 use Symfony\Component\Console\Style\StyleInterface;
-use Symfony\Component\Security\Acl\Dbal\Schema;
 use function in_array;
 
 /**
@@ -82,6 +81,7 @@ class DatabaseInstaller extends AbstractInstaller
 
         if (in_array($dbname, $tmpConn->getSchemaManager()->listDatabases(), true)) {
             $io->note(sprintf('Database "%s" already exists.', $dbname));
+
             return 0;
         }
 
@@ -119,28 +119,6 @@ class DatabaseInstaller extends AbstractInstaller
         $installer = new Database($this->getApplication());
         $installer->updateBackBeeSchema();
         $installer->updateBundlesSchema();
-
-        $tablesMapping = [
-            'class_table_name'         => 'acl_classes',
-            'entry_table_name'         => 'acl_entries',
-            'oid_table_name'           => 'acl_object_identities',
-            'oid_ancestors_table_name' => 'acl_object_identity_ancestors',
-            'sid_table_name'           => 'acl_security_identities',
-        ];
-
-        $schema = new Schema($tablesMapping);
-        $conn = $this->getEntityManager()->getConnection();
-        $platform = $conn->getDatabasePlatform();
-
-        foreach ($schema->toSql($platform) as $query) {
-            try {
-                $conn->executeQuery($query);
-            } catch (Exception $exception) {
-                $this->getApplication()->getLogging()->error(
-                    sprintf('%s : %s : %s', __CLASS__, __FUNCTION__, $exception->getMessage())
-                );
-            }
-        }
 
         $this->getApplication()->getEventDispatcher()->dispatch(
             'database.schema.updated',

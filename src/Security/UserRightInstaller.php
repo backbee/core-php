@@ -22,7 +22,6 @@
 namespace BackBeeCloud\Security;
 
 use BackBee\Bundle\Registry;
-use BackBee\Config\Config;
 use BackBee\Security\Group;
 use BackBeeCloud\Security\GroupType\GroupType;
 use BackBeeCloud\Security\GroupType\GroupTypeManager;
@@ -36,7 +35,7 @@ use Psr\Log\LoggerInterface;
  *
  * @package BackBeeCloud\Security
  *
- * @author Eric Chau <eric.chau@lp-digital.fr>
+ * @author  Eric Chau <eric.chau@lp-digital.fr>
  */
 class UserRightInstaller
 {
@@ -65,31 +64,23 @@ class UserRightInstaller
     private $logger;
 
     /**
-     * @var Config
-     */
-    private $config;
-
-    /**
      * UserRightInstaller constructor.
      *
      * @param EntityManagerInterface $entityManager
      * @param GroupTypeManager       $groupTypeManager
      * @param UserManager            $userManager
      * @param LoggerInterface        $logger
-     * @param Config                 $config
      */
     public function __construct(
         EntityManagerInterface $entityManager,
         GroupTypeManager $groupTypeManager,
         UserManager $userManager,
-        LoggerInterface $logger,
-        Config $config
+        LoggerInterface $logger
     ) {
         $this->entityManager = $entityManager;
         $this->groupTypeManager = $groupTypeManager;
         $this->userManager = $userManager;
         $this->logger = $logger;
-        $this->config = $config;
     }
 
     /**
@@ -112,7 +103,6 @@ class UserRightInstaller
         // creating group types and assigning users...
         $this->buildGroupTypes($rawGroupTypes, $defaultGroupTypeId);
 
-        $this->cleanAcl();
         $this->markAsInstalled();
 
         $this->entityManager->commit();
@@ -222,31 +212,6 @@ class UserRightInstaller
         }
 
         $this->entityManager->flush();
-    }
-
-    /**
-     * Clean acl.
-     */
-    private function cleanAcl(): void
-    {
-        try {
-            $this->entityManager->getConnection()->executeUpdate('SET foreign_key_checks = 0;');
-            $this->entityManager->getConnection()->executeUpdate('TRUNCATE acl_classes;');
-            $this->entityManager->getConnection()->executeUpdate('TRUNCATE acl_entries;');
-            $this->entityManager->getConnection()->executeUpdate('TRUNCATE acl_object_identities;');
-            $this->entityManager->getConnection()->executeUpdate('TRUNCATE acl_object_identity_ancestors;');
-            $this->entityManager->getConnection()->executeUpdate('TRUNCATE acl_security_identities;');
-            $this->entityManager->getConnection()->executeUpdate('SET foreign_key_checks = 1;');
-        } catch (Exception $exception) {
-            $this->logger->error(
-                sprintf(
-                    '%s : %s :%s',
-                    __CLASS__,
-                    __FUNCTION__,
-                    $exception->getMessage()
-                )
-            );
-        }
     }
 
     /**
