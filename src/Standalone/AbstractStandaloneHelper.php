@@ -21,7 +21,7 @@
 
 namespace BackBeePlanet\Standalone;
 
-use BackBee\DependencyInjection\Container;
+use Symfony\Component\DependencyInjection\Container;
 use BackBeeCloud\Listener\CacheListener;
 use BackBee\HttpClient\UserAgent;
 use Exception;

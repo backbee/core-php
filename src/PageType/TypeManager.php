@@ -24,7 +24,7 @@ namespace BackBeeCloud\PageType;
 use BackBee\ClassContent\AbstractClassContent;
 use BackBee\ClassContent\CloudContentSet;
 use BackBee\ClassContent\ColContentSet;
-use BackBee\DependencyInjection\Container;
+use Symfony\Component\DependencyInjection\Container;
 use BackBee\NestedNode\Page;
 use BackBee\Security\Token\BBUserToken;
 use BackBeeCloud\Entity\ContentManager;

@@ -27,7 +27,7 @@ use BackBee\ClassContent\CloudContentSet;
 use BackBee\ClassContent\ColContentSet;
 use BackBee\ClassContent\ContentAutoblock;
 use BackBee\ClassContent\Revision;
-use BackBee\DependencyInjection\Container;
+use Symfony\Component\DependencyInjection\Container;
 use BackBee\NestedNode\Page;
 use BackBee\Security\Token\BBUserToken;
 use Doctrine\ORM\EntityManager;

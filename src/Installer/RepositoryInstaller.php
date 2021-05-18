@@ -61,27 +61,6 @@ class RepositoryInstaller extends AbstractInstaller
 
         $appName = self::getAppName();
 
-        // build bootstrap.yml
-        $filepath = $configDir . DIRECTORY_SEPARATOR . 'bootstrap.yml';
-        if (file_exists($filepath)) {
-            $io->note(sprintf('%s already exists.', $filepath));
-        } else {
-            file_put_contents($filepath, Yaml::dump(
-                [
-                    'debug'     => false,
-                    'container' => [
-                        'dump_directory' => StandaloneHelper::cacheDir(),
-                        'autogenerate'   => true,
-                    ],
-                ],
-                20
-            ));
-
-            $io->text(sprintf('%s has been generated.', $filepath));
-        }
-
-        $io->newLine();
-
         // build config.yml
         $filepath = $configDir . DIRECTORY_SEPARATOR . 'config.yml';
         if (file_exists($filepath)) {

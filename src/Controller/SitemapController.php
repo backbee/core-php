@@ -23,7 +23,7 @@ namespace BackBeePlanet\Controller;
 
 use BackBee\BBApplication;
 use BackBee\Config\Config;
-use BackBee\DependencyInjection\ContainerInterface;
+use Symfony\Component\DependencyInjection\ContainerInterface;
 use BackBee\Exception\InvalidArgumentException;
 use BackBee\Site\Site;
 use BackBee\Util\Collection\Collection;

@@ -23,7 +23,7 @@ namespace BackBee\Command;
 
 use BackBee\BBApplication;
 use BackBee\Config\Config;
-use BackBee\DependencyInjection\ContainerInterface;
+use Symfony\Component\DependencyInjection\ContainerInterface;
 use BackBeePlanet\Job\JobInterface;
 use BackBeePlanet\Standalone\StandaloneHelper;
 use Doctrine\ORM\EntityManagerInterface;

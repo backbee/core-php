@@ -23,7 +23,7 @@ namespace BackBeeCloud\Structure\ContentHandler;
 
 use BackBee\ClassContent\AbstractClassContent;
 use BackBee\ClassContent\Basic\Image;
-use BackBee\DependencyInjection\Container;
+use Symfony\Component\DependencyInjection\Container;
 use BackBee\FileSystem\ImageHandlerInterface;
 use BackBeeCloud\Structure\ContentHandlerInterface;
 
