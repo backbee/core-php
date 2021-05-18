@@ -62,7 +62,7 @@ class ElasticsearchManager extends ElasticsearchClient implements JobHandlerInte
      */
     public function __construct(BBApplication $app, PageContentManager $pageContentManager)
     {
-        parent::__construct($app, $app->getContainer()->get('config'));
+        parent::__construct($app);
 
         $this->elasticSearchQuery = $app->getContainer()->get('elasticsearch.query');
         $this->pageContentManager = $pageContentManager;

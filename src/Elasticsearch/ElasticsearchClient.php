@@ -80,13 +80,12 @@ class ElasticsearchClient
      * ElasticsearchManager constructor.
      *
      * @param BBApplication $bbApp
-     * @param Config        $config
      */
-    public function __construct(BBApplication $bbApp, Config $config)
+    public function __construct(BBApplication $bbApp)
     {
         $this->bbApp = $bbApp;
         $this->entityMgr = $bbApp->getEntityManager();
-        $this->settings = $config->getSection('elasticsearch');
+        $this->settings = $this->bbApp->getContainer()->getParameter('elasticsearch');
         $this->logger = $bbApp->getLogging();
     }
 

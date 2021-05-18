@@ -125,7 +125,7 @@ class InstallCommand extends AbstractCommand
     {
         if (file_exists(StandaloneHelper::configDir() . DIRECTORY_SEPARATOR . 'config.yml')) {
             $config = self::parseYaml('config.yml', $this::CONFIG_REGULAR_YAML);
-            $appName = $config['app']['name'];
+            $appName = $config['parameters']['app_name'];
         } elseif (null === ($appName = self::getInput()->getOption('app_name'))) {
             $appName = self::askFor('Application name: ');
         }
