@@ -150,7 +150,11 @@ class RepositoryInstaller extends AbstractInstaller
         } else {
             $config = array_merge(
                 AbstractCommand::parseYaml('redis.yml.dist'),
-                self::getRedisConfig()
+                [
+                    'parameters' => [
+                        'redis' => self::getRedisConfig()
+                    ]
+                ]
             );
             file_put_contents($filepath, Yaml::dump($config, 20));
             $io->text(sprintf('%s has been generated.', $filepath));

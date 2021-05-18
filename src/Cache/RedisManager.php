@@ -21,7 +21,6 @@
 
 namespace BackBee\Cache;
 
-use BackBee\Config\Config;
 use Exception;
 use Predis\Client;
 use Psr\Log\LoggerInterface;
@@ -41,7 +40,7 @@ class RedisManager
     private $redisClient;
 
     /**
-     * @var Config
+     * @var array
      */
     private $config;
 
@@ -53,10 +52,10 @@ class RedisManager
     /**
      * AbstractStandaloneHelper constructor.
      *
-     * @param Config          $config
+     * @param array           $config
      * @param LoggerInterface $logger
      */
-    public function __construct(Config $config, LoggerInterface $logger)
+    public function __construct(array $config, LoggerInterface $logger)
     {
         $this->config = $config;
         $this->logger = $logger;
@@ -67,7 +66,7 @@ class RedisManager
      */
     public function getConfig(): array
     {
-        return $this->config->getSection('redis');
+        return $this->config;
     }
 
     /**

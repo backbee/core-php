@@ -21,7 +21,6 @@
 
 namespace BackBeePlanet\Standalone;
 
-use BackBee\Config\Config;
 use BackBee\DependencyInjection\Container;
 use BackBeeCloud\Listener\CacheListener;
 use BackBee\HttpClient\UserAgent;
@@ -162,7 +161,7 @@ abstract class AbstractStandaloneHelper
         $response = null;
 
         try {
-            $settings = $app->getConfig()->getSection('redis');
+            $settings = $app->getContainer()->getParameter('redis');
 
             if (
                 (isset($settings['disable_page_cache']) && true === $settings['disable_page_cache']) ||

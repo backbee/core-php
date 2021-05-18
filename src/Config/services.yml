@@ -672,7 +672,7 @@ services:
     core.redis.manager:
         class: BackBee\Cache\RedisManager
         arguments:
-            [ '@config', '@backbee.logger' ]
+            [ '%redis%', '@backbee.logger' ]
 
     # Class content
     core.class_content.media.video.manager:
