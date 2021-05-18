@@ -1,3 +1,5 @@
-site_key: ~
-secret: ~
-authorized_hosts: []
+parameters:
+    recaptcha:
+        site_key: ~
+        secret: ~
+        authorized_hosts: [ ]

@@ -49,7 +49,7 @@ class ReCaptchaListener
      */
     public static function onContentRequireReCaptchaRender(RendererEvent $event): void
     {
-        $settings = $event->getApplication()->getConfig()->getSection('recaptcha');
+        $settings = $event->getApplication()->getContainer()->getParameter('recaptcha');
         if (false === $settings) {
             return;
         }
@@ -85,7 +85,7 @@ class ReCaptchaListener
 
         if (
             null !== $app->getBBUserToken() ||
-            false === ($settings = $app->getConfig()->getSection('recaptcha')) ||
+            false === ($settings = $app->getContainer()->getParameter('recaptcha')) ||
             !self::isAuthorizedHost($request->getHost(), $settings['authorized_hosts'])
         ) {
             return;
