@@ -1,3 +1,5 @@
-client_id: ~
-redirect_url: ~
-origin: ~
+parameters:
+    mailchimp:
+        client_id: ~
+        redirect_url: ~
+        origin: ~

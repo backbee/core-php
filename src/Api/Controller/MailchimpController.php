@@ -71,7 +71,7 @@ class MailchimpController extends AbstractController
     {
         $this->assertIsAuthenticated();
 
-        $mailchimpConfig = $this->bbApp->getConfig()->getSection('mailchimp');
+        $mailchimpConfig = $this->bbApp->getContainer()->getParameter('mailchimp');
 
         return new JsonResponse(
             [
@@ -94,9 +94,8 @@ class MailchimpController extends AbstractController
     {
         $this->assertIsAuthenticated();
 
-        $mailchimpConfig = $this->bbApp->getConfig()->getSection('mailchimp');
+        $mailchimpConfig = $this->bbApp->getContainer()->getParameter('mailchimp');
         $client = new Client();
-        $response = null;
 
         try {
             $res = $client->request(
