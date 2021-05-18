@@ -1,6 +1,8 @@
-server: ~
-encryption: ~
-username: ~
-password: ~
-port: ~
-email_from: ~
+parameters:
+    mailer:
+        server: ~
+        encryption: ~
+        username: ~
+        password: ~
+        port: ~
+        email_from: ~

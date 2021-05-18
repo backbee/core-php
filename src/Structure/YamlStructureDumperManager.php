@@ -256,7 +256,7 @@ class YamlStructureDumperManager implements JobHandlerInterface
      */
     protected function sendMail(string $to, string $fileUrl): void
     {
-        $mailerConfig = $this->app->getConfig()->getSection('mailer');
+        $mailerConfig = $this->app->getContainer()->getParameter('mailer');
 
         $text = str_replace('http://', '', $fileUrl);
 

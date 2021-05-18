@@ -59,7 +59,7 @@ class ContactController
     public function send(): Response
     {
         $request = $this->app->getRequest();
-        $mailerConfig = $this->app->getConfig()->getSection('mailer');
+        $mailerConfig = $this->app->getContainer()->getParameter('mailer');
 
         $destEmail = explode(';', $request->get('dest_email'));
         array_walk(
