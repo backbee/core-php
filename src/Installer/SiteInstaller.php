@@ -21,9 +21,7 @@
 
 namespace BackBee\Installer;
 
-use BackBee\Command\AbstractCommand;
 use BackBee\Site\Site;
-use Exception;
 use Symfony\Component\Console\Style\StyleInterface;
 
 /**
@@ -40,7 +38,7 @@ class SiteInstaller extends AbstractInstaller
      *
      * @param StyleInterface $io
      */
-    public function createSite(StyleInterface $io): void
+    public function createSite(StyleInterface $io, string $appname, string $domain): void
     {
         $io->section('Create site');
 
@@ -52,17 +50,14 @@ class SiteInstaller extends AbstractInstaller
         $io->text('Site creation');
         $io->newLine();
 
-        $appName = $this->getApplication()->getContainer()->getParameter('app_name');
-        $domain = $this->getSiteDomain();
-
-        $site = new Site(md5($appName));
-        $site->setLabel($appName);
+        $site = new Site(md5($appname));
+        $site->setLabel($appname);
         $site->setServerName($domain);
 
         try {
             $this->getEntityManager()->persist($site);
             $this->getEntityManager()->flush();
-        } catch (Exception $exception) {
+        } catch (\Exception $exception) {
             $io->error(
                 sprintf(
                     '%s : %s :%s',
@@ -76,17 +71,5 @@ class SiteInstaller extends AbstractInstaller
         $io->success(sprintf('Site %s (%s) has been created.', $appName, $domain));
     }
 
-    /**
-     * Get site domain.
-     *
-     * @return string
-     */
-    private function getSiteDomain(): string
-    {
-        if (null === ($siteDomain = AbstractCommand::getInput()->getOption('server_name'))) {
-            $siteDomain = AbstractCommand::askFor('Site domain: ');
-        }
 
-        return $siteDomain;
-    }
 }

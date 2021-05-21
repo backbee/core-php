@@ -43,7 +43,7 @@ class SudoerInstaller extends AbstractInstaller
      *
      * @param StyleInterface $io
      */
-    public function createSudoer(StyleInterface $io): void
+    public function createSudoer(StyleInterface $io, string $email, string $password): void
     {
         $io->section('Create sudoer');
 
@@ -55,8 +55,6 @@ class SudoerInstaller extends AbstractInstaller
         $io->text('Admin user creation');
         $io->newLine();
 
-        $email = $this->getEmail();
-        $password = $this->getPassword();
         $encoder = $this->getApplication()->getSecurityContext()->getEncoderFactory()->getEncoder(User::class);
 
         $user = new User(
@@ -76,7 +74,7 @@ class SudoerInstaller extends AbstractInstaller
 
             $this->getEntityManager()->persist($user);
             $this->getEntityManager()->flush();
-        } catch (Exception $exception) {
+        } catch (\Exception $exception) {
             $io->error(
                 sprintf(
                     '%s : %s :%s',
@@ -96,33 +94,5 @@ class SudoerInstaller extends AbstractInstaller
         );
 
         $io->success(sprintf('Super admin "%s" has been created.', $email));
-    }
-
-    /**
-     * Get email.
-     *
-     * @return string
-     */
-    private function getEmail(): string
-    {
-        if (null === ($email = AbstractCommand::getInput()->getOption('admin_username'))) {
-            $email = AbstractCommand::askFor('Email (it will also be the username): ');
-        }
-
-        return $email;
-    }
-
-    /**
-     * Get password.
-     *
-     * @return string
-     */
-    private function getPassword(): string
-    {
-        if (null === ($password = AbstractCommand::getInput()->getOption('admin_password'))) {
-            $password = AbstractCommand::askFor('Password: ', true);
-        }
-
-        return $password;
     }
 }

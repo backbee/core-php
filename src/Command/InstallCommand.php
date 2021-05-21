@@ -21,14 +21,17 @@
 
 namespace BackBee\Command;
 
+use BackBee\Installer\DistInstaller;
+use BackBee\Installer\ConfigInstaller;
+use BackBee\Installer\FolderInstaller;
+use BackBee\Installer\ContextInstaller;
 use BackBee\Installer\DatabaseInstaller;
-use BackBee\Installer\RepositoryInstaller;
 use App\Application;
 use App\Helper\StandaloneHelper;
-use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
-use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
+use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Output\OutputInterface;
 
 /**
  * Class InstallCommand
@@ -36,6 +39,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * @package BackBee\Command
  *
  * @author  Djoudi Bensid <djoudi.bensid@lp-digital.fr>
+ * @author  Cédric Bouillot <cedric.bouillot@lp-digital.fr>
  */
 class InstallCommand extends AbstractCommand
 {
@@ -43,39 +47,152 @@ class InstallCommand extends AbstractCommand
     public const CONFIG_REGULAR_YAML = [StandaloneHelper::class, 'configDir'];
 
     /**
-     * @var SymfonyStyle
+     * Configuration command options
      */
-    protected $io;
+    protected const CONFIG_OPTIONS = [
+        'app_name' => [
+            'mode' => InputOption::VALUE_REQUIRED,
+            'desc' => 'Application name',
+            'path' => 'config.yml->parameters->app_name',
+            'legacy' => true
+        ],
+        'server_name' => [
+            'mode' => InputOption::VALUE_REQUIRED,
+            'desc' => 'Application url (including protocol - ex : https://www.mysite.com)',
+            'path' => null,
+            'legacy' => true
+        ],
+        'db_host' => [
+            'mode' => InputOption::VALUE_REQUIRED,
+            'desc' => 'Database host',
+            'path' => 'doctrine.yml->dbal->host',
+            'legacy' => true
+        ],
+        'db_name' => [
+            'mode' => InputOption::VALUE_REQUIRED,
+            'desc' => 'Database name',
+            'path' => 'doctrine.yml->dbal->dbname',
+            'legacy' => true
+        ],
+        'db_username' => [
+            'mode' => InputOption::VALUE_REQUIRED,
+            'desc' => 'Database username',
+            'path' => 'doctrine.yml->dbal->user',
+            'legacy' => true
+        ],
+        'db_password' => [
+            'mode' => InputOption::VALUE_REQUIRED,
+            'desc' => 'Database password',
+            'path' => 'doctrine.yml->dbal->password',
+            'legacy' => true
+        ],
+        'elasticsearch_host' => [
+            'mode' => InputOption::VALUE_REQUIRED,
+            'desc' => 'Elasticsearch host (including port - ex : host:9200)',
+            'path' => 'elasticsearch.yml->host',
+            'legacy' => true
+        ],
+        'redis_host' => [
+            'mode' => InputOption::VALUE_REQUIRED,
+            'desc' => 'Redis host',
+            'path' => 'redis.yml->host',
+            'legacy' => true
+        ],
+        'mailer_host' => [
+            'mode' => InputOption::VALUE_OPTIONAL,
+            'desc' => 'Mailer host',
+            'path' => 'mailer.yml->server',
+            'legacy' => true
+        ],
+        'mailer_port' => [
+            'mode' => InputOption::VALUE_OPTIONAL,
+            'desc' => 'Mailer port',
+            'path' => 'mailer.yml->port',
+            'legacy' => true
+        ],
+        'mailer_from' => [
+            'mode' => InputOption::VALUE_OPTIONAL,
+            'desc' => 'Mailer from',
+            'path' => 'mailer.yml->email_from',
+            'legacy' => true
+        ],
+        'mailer_username' => [
+            'mode' => InputOption::VALUE_OPTIONAL,
+            'desc' => 'Mailer username',
+            'path' => 'mailer.yml->username',
+            'legacy' => true
+        ],
+        'mailer_password' => [
+            'mode' => InputOption::VALUE_OPTIONAL,
+            'desc' => 'Mailer password',
+            'path' => 'mailer.yml->password',
+            'legacy' => true
+        ],
+        'mailer_encryption' => [
+            'mode' => InputOption::VALUE_OPTIONAL,
+            'desc' => 'Mailer encryption',
+            'path' => 'mailer.yml->encryption',
+            'legacy' => true
+        ],
+        'admin_username' => [
+            'mode' => InputOption::VALUE_REQUIRED, 
+            'desc' => 'Superadmin username',
+            'path' => null,
+            'legacy' => true
+        ],
+        'admin_password' => [
+            'mode' => InputOption::VALUE_REQUIRED, 
+            'desc' => 'Superadmin password',
+            'path' => null,
+            'legacy' => true
+        ]
+    ];
 
     /**
-     * @var string
+     * @var SymfonyStyle
      */
-    protected $appName;
+    protected $io = null;
+
+    /**
+     * @var boolean
+     */
+    protected $verbose = false;
+
+    /**
+     * @var array
+     */
+    protected $configs = [];
 
     /**
      * {@inheritDoc}
      */
     protected function configure(): void
     {
-        $this
-            ->setName('backbee:install')
-            ->setDescription('Installs everything to get BackBee Standalone ready for use.')
-            ->addOption('app_name', null, InputOption::VALUE_OPTIONAL, 'The app name to set.')
-            ->addOption('server_name', null, InputOption::VALUE_OPTIONAL, 'The server name to set.')
-            ->addOption('db_host', null, InputOption::VALUE_OPTIONAL, 'The database host to set.')
-            ->addOption('db_name', null, InputOption::VALUE_OPTIONAL, 'The database name to set.')
-            ->addOption('db_username', null, InputOption::VALUE_OPTIONAL, 'The database username to set.')
-            ->addOption('db_password', null, InputOption::VALUE_OPTIONAL, 'The database password to set.')
-            ->addOption('elasticsearch_host', null, InputOption::VALUE_OPTIONAL, 'The elastic search host to set.')
-            ->addOption('redis_host', null, InputOption::VALUE_OPTIONAL, 'The redis host to set.')
-            ->addOption('mailer_host', null, InputOption::VALUE_OPTIONAL, 'The mailer host to set.')
-            ->addOption('mailer_port', null, InputOption::VALUE_OPTIONAL, 'The mailer port to set.')
-            ->addOption('mailer_from', null, InputOption::VALUE_OPTIONAL, 'The mailer from to set.')
-            ->addOption('mailer_username', null, InputOption::VALUE_OPTIONAL, 'The mailer username from to set.')
-            ->addOption('mailer_password', null, InputOption::VALUE_OPTIONAL, 'The mailer password from to set.')
-            ->addOption('mailer_encryption', null, InputOption::VALUE_OPTIONAL, 'The mailer encryption from to set.')
-            ->addOption('admin_username', null, InputOption::VALUE_OPTIONAL, 'The admin username to set.')
-            ->addOption('admin_password', null, InputOption::VALUE_OPTIONAL, 'The admin password to set.');
+        $this->setName('backbee:install')
+            ->setDescription('BackBee 4.x Standalone installer')
+            ->addOption(
+                'env',
+                null,
+                InputOption::VALUE_OPTIONAL,
+                'Environment conetxt (defaults to APP_ENV envvar or null).',
+                getenv('APP_ENV')
+            )
+            ->addOption(
+                'force-copy',
+                null,
+                InputOption::VALUE_NONE,
+                'Force copy of dist files even if config file already exists'
+            )
+            ->addOption(
+                'force-optional',
+                null,
+                InputOption::VALUE_NONE,
+                'Force requirement of optional parameters'
+            );
+
+        foreach (self::CONFIG_OPTIONS as $name => $opt) {
+            $this->addOption($name, null, $opt['mode'], $opt['desc']);
+        }
     }
 
     /**
@@ -87,29 +204,145 @@ class InstallCommand extends AbstractCommand
         self::setInput($input);
         self::setOutput($output);
 
-        $io = new SymfonyStyle($input, $output);
-        $io->section('BackBee Standalone installer is now processing');
+        $this->verbose = self::getInput()->getOption('verbose');
 
-        RepositoryInstaller::buildRepository($io);
-        DatabaseInstaller::createDatabase($io);
+        $this->io = new SymfonyStyle($input, $output);
+        $this->io->title('BackBee 4.x - Standalone Installer');
 
+        // copy dist files to config folder if not found or --force
+        $this->io->section(sprintf('Distribution Files Copy'));
+        DistInstaller::install(
+            $this->io, 
+            $this->verbose, 
+            self::getInput()->getOption('force-copy')
+        );
+
+        // create default system required folders
+        $this->io->section(sprintf('Create Required System Folders'));
+        FolderInstaller::install(
+            $this->io, 
+            $this->verbose
+        );
+
+        // map system required config values
+        $this->io->section(sprintf('Map Required System Values'));
+        ConfigInstaller::installSystemValues(
+            $this->io, 
+            $this->verbose
+        );
+
+        // update environment variables according context
+        $this->io->section(sprintf('Set Environment Context'));
+        ContextInstaller::install(
+            $this->io, 
+            $this->verbose, 
+            self::getInput()->getOption('env')
+        );
+
+        // merge options from params, $_ENV, getenv
+        $options = self::mergeOptionsValues();
+
+        // map custom placeholder config values
+        $this->io->section(sprintf('Config Files Mapping'));
+        ConfigInstaller::installCustomValues(
+            self::$command->getHelper('question'), 
+            self::$input, 
+            self::$output, 
+            $options
+        );
+
+
+        // retro-compatibility check to ensure required data are set even if not parametrized
+        $this->io->section(sprintf('Retro-compatibility check'));
+        ConfigInstaller::ensureRetroCompatibility(
+            self::$command->getHelper('question'), 
+            self::$input, 
+            self::$output, 
+            $options,
+            self::getInput()->getOption('force-optional')
+        );
+
+        // first create database, required to start application
+        DatabaseInstaller::createDatabase($this->io);
+
+        // create application
         Application::setRepositoryDir(StandaloneHelper::repositoryDir());
         $app = new Application();
 
-        $app->getContainer()->get('core.installer.database')->updateDatabaseSchema($io);
-        $app->getContainer()->get('core.installer.sudoer')->createSudoer($io);
-        $app->getContainer()->get('core.installer.site')->createSite($io);
-        $app->getContainer()->get('core.installer.layout')->createCleanLayout($io);
-        $app->getContainer()->get('core.installer.page')->createRootPage($io);
-        $app->getContainer()->get('core.installer.keyword')->createRootKeyword($io);
-        $app->getContainer()->get('core.installer.user_rights')->install($io);
-        $app->getContainer()->get('core.installer.elasticsearch')->index($io);
-        $app->getContainer()->get('core.installer.assets')->install($io);
+        // update database schema
+        $app->getContainer()->get('core.installer.database')->updateDatabaseSchema(
+            $this->io
+        );
 
+        // create superadmin
+        $username = $options['admin_username']['value'];
+        $password = $options['admin_password']['value'];
+        $app->getContainer()->get('core.installer.sudoer')->createSudoer($this->io, $username , $password);
+
+        // create default site
+        $appname = $options['app_name']['value'];
+        $server = $options['server_name']['value'];
+        $app->getContainer()->get('core.installer.site')->createSite($this->io, $appname, $server);
+        
+        // create default layouts
+        $app->getContainer()->get('core.installer.layout')->createCleanLayout($this->io);
+
+        // create root page
+        $app->getContainer()->get('core.installer.page')->createRootPage($this->io);
+
+        // create root keyword
+        $app->getContainer()->get('core.installer.keyword')->createRootKeyword($this->io);
+
+        // set rights
+        $app->getContainer()->get('core.installer.user_rights')->install($this->io);
+
+        // set elasticsearch
+        $app->getContainer()->get('core.installer.elasticsearch')->index($this->io);
+
+        // install back-office assets
+        $app->getContainer()->get('core.installer.assets')->install($this->io);
+
+        // do some cleanup
         $this->cleanup();
 
-        $io->success('Installation of BackBee Standalone is now done.');
+        $this->io->success('Installation of BackBee Standalone is now done.');
 
         return 0;
+    }
+
+    /**
+     * Merge options definitions with input options values
+     *
+     * @return array
+     */
+    protected static function mergeOptionsValues() : array 
+    {
+        $options = self::CONFIG_OPTIONS;
+
+        // collect values from command parameters
+        $values = self::getInput()->getOptions();
+        foreach (self::CONFIG_OPTIONS as $key => $option) {
+            $options[strtolower($key)] = array_merge($option, ['value' => (isset($values[$key]) ? $values[$key]: null)]);
+        }
+
+        // then collect options values from environement (getenv) if not set
+        foreach (getenv() as $key => $value) {
+            $k = strtolower($key);
+            if (!isset($options[$k])) {
+                $options[$k] = ['mode' => InputOption::VALUE_NONE, 'desc' => $key];
+            }
+            $options[$k]['value'] = (isset($options[$k]['value']) ? $options[$k]['value'] : $value);
+        }
+
+        // then collect options values from $_ENV
+        foreach ($_ENV as $key => $value) {
+            $k = strtolower($key);
+            if (!isset($options[$k])) {
+                $options[$k] = ['mode' => InputOption::VALUE_NONE, 'desc' => $key];
+            }
+            $options[$k]['value'] = (isset($options[$k]['value']) ? $options[$k]['value'] : $value);
+        }
+
+        return $options;
     }
 }

@@ -249,4 +249,5 @@ class AbstractCommand extends Command
 
         return $helper->ask(self::$input, self::$output, $question);
     }
+
 }
