@@ -21,14 +21,15 @@
 
 namespace BackBee\Command;
 
-use BackBee\Installer\DistInstaller;
-use BackBee\Installer\ConfigInstaller;
-use BackBee\Installer\FolderInstaller;
-use BackBee\Installer\ContextInstaller;
-use BackBee\Installer\DatabaseInstaller;
 use App\Application;
 use App\Helper\StandaloneHelper;
+use Symfony\Component\Yaml\Yaml;
+use Symfony\Component\Dotenv\Dotenv;
+use Symfony\Component\Finder\Finder;
+use BackBee\Installer\FolderInstaller;
+use BackBee\Installer\DatabaseInstaller;
 use Symfony\Component\Console\Input\InputOption;
+use Symfony\Component\Console\Question\Question;
 use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -49,102 +50,138 @@ class InstallCommand extends AbstractCommand
     /**
      * Configuration command options
      */
-    protected const CONFIG_OPTIONS = [
+    protected $configParameters = [
         'app_name' => [
             'mode' => InputOption::VALUE_REQUIRED,
             'desc' => 'Application name',
-            'path' => 'config.yml->parameters->app_name',
-            'legacy' => true
+            'file' => 'config.yml',
+            'path' => 'parameters:app_name'
         ],
         'server_name' => [
             'mode' => InputOption::VALUE_REQUIRED,
             'desc' => 'Application url (including protocol - ex : https://www.mysite.com)',
-            'path' => null,
-            'legacy' => true
+            'file' => null,
+            'path' => null
         ],
         'db_host' => [
             'mode' => InputOption::VALUE_REQUIRED,
             'desc' => 'Database host',
-            'path' => 'doctrine.yml->dbal->host',
-            'legacy' => true
+            'file' => 'doctrine.yml',
+            'path' => 'dbal:host'
         ],
         'db_name' => [
             'mode' => InputOption::VALUE_REQUIRED,
             'desc' => 'Database name',
-            'path' => 'doctrine.yml->dbal->dbname',
-            'legacy' => true
+            'file' => 'doctrine.yml',
+            'path' => 'dbal:dbname'
         ],
         'db_username' => [
             'mode' => InputOption::VALUE_REQUIRED,
             'desc' => 'Database username',
-            'path' => 'doctrine.yml->dbal->user',
-            'legacy' => true
+            'file' => 'doctrine.yml',
+            'path' => 'dbal:user'
         ],
         'db_password' => [
             'mode' => InputOption::VALUE_REQUIRED,
             'desc' => 'Database password',
-            'path' => 'doctrine.yml->dbal->password',
-            'legacy' => true
+            'file' => 'doctrine.yml',
+            'path' => 'dbal:password'
         ],
         'elasticsearch_host' => [
             'mode' => InputOption::VALUE_REQUIRED,
             'desc' => 'Elasticsearch host (including port - ex : host:9200)',
-            'path' => 'elasticsearch.yml->host',
-            'legacy' => true
+            'file' => 'elasticsearch.yml',
+            'path' => 'host'
         ],
         'redis_host' => [
             'mode' => InputOption::VALUE_REQUIRED,
             'desc' => 'Redis host',
-            'path' => 'redis.yml->host',
-            'legacy' => true
+            'file' => 'redis.yml',
+            'path' => 'host'
         ],
         'mailer_host' => [
             'mode' => InputOption::VALUE_OPTIONAL,
             'desc' => 'Mailer host',
-            'path' => 'mailer.yml->server',
-            'legacy' => true
+            'file' => 'mailer.yml',
+            'path' => 'server'
         ],
         'mailer_port' => [
             'mode' => InputOption::VALUE_OPTIONAL,
             'desc' => 'Mailer port',
-            'path' => 'mailer.yml->port',
-            'legacy' => true
+            'file' => 'mailer.yml',
+            'path' => 'port'
         ],
         'mailer_from' => [
             'mode' => InputOption::VALUE_OPTIONAL,
             'desc' => 'Mailer from',
-            'path' => 'mailer.yml->email_from',
-            'legacy' => true
+            'file' => 'mailer.yml',
+            'path' => 'email_from'
         ],
         'mailer_username' => [
             'mode' => InputOption::VALUE_OPTIONAL,
             'desc' => 'Mailer username',
-            'path' => 'mailer.yml->username',
-            'legacy' => true
+            'file' => 'mailer.yml',
+            'path' => 'username'
         ],
         'mailer_password' => [
             'mode' => InputOption::VALUE_OPTIONAL,
             'desc' => 'Mailer password',
-            'path' => 'mailer.yml->password',
-            'legacy' => true
+            'file' => 'mailer.yml',
+            'path' => 'password'
         ],
         'mailer_encryption' => [
             'mode' => InputOption::VALUE_OPTIONAL,
             'desc' => 'Mailer encryption',
-            'path' => 'mailer.yml->encryption',
-            'legacy' => true
+            'file' => 'mailer.yml',
+            'path' => 'encryption'
         ],
         'admin_username' => [
             'mode' => InputOption::VALUE_REQUIRED, 
             'desc' => 'Superadmin username',
-            'path' => null,
-            'legacy' => true
+            'file' => null,
+            'path' => null
         ],
         'admin_password' => [
             'mode' => InputOption::VALUE_REQUIRED, 
             'desc' => 'Superadmin password',
-            'path' => null,
-            'legacy' => true
+            'file' => null,
+            'path' => null
+        ]
+    ];
+
+    /**
+     * Configuration required auto parameters
+     *
+     * @var array
+     */
+    protected $configAutoParameters = [
+        'debug' => [
+            'file' => 'config.yml',
+            'path' => 'parameters:debug'
+        ],
+        'dump_directory' => [
+            'file' => 'config.yml',
+            'path' => 'parameters:container:dump_directory'
+        ],
+        'autogenerate' => [
+            'file' => 'config.yml',
+            'path' => 'parameters:container:autogenerate'
+        ],
+        'bbapp.cache.dir' => [
+            'file' => 'services.yml',
+            'path' => 'parameters:bbapp.cache.dir'
+        ],
+        'bbapp.log.dir' => [
+            'file' => 'services.yml',
+            'path' => 'parameters:bbapp.log.dir'
+        ],
+        'bbapp.data.dir' => [
+            'file' => 'services.yml',
+            'path' => 'parameters:bbapp.data.dir'
+        ],
+        'secret_key' => [
+            'file' => 'services.yml',
+            'path' => 'parameters:secret_key'
         ]
     ];
 
@@ -157,6 +194,11 @@ class InstallCommand extends AbstractCommand
      * @var boolean
      */
     protected $verbose = false;
+
+    /**
+     * @var boolean
+     */
+    protected $overwrite = false;
 
     /**
      * @var array
@@ -178,20 +220,15 @@ class InstallCommand extends AbstractCommand
                 getenv('APP_ENV')
             )
             ->addOption(
-                'force-copy',
+                'overwrite',
                 null,
                 InputOption::VALUE_NONE,
                 'Force copy of dist files even if config file already exists'
-            )
-            ->addOption(
-                'force-optional',
-                null,
-                InputOption::VALUE_NONE,
-                'Force requirement of optional parameters'
             );
 
-        foreach (self::CONFIG_OPTIONS as $name => $opt) {
-            $this->addOption($name, null, $opt['mode'], $opt['desc']);
+        // add options
+        foreach ($this->configParameters as $name => $param) {
+            $this->addOption($name, null, $param['mode'], $param['desc']);
         }
     }
 
@@ -205,62 +242,31 @@ class InstallCommand extends AbstractCommand
         self::setOutput($output);
 
         $this->verbose = self::getInput()->getOption('verbose');
+        $this->overwrite = self::getInput()->getOption('overwrite');
 
         $this->io = new SymfonyStyle($input, $output);
-        $this->io->title('BackBee 4.x - Standalone Installer');
-
-        // copy dist files to config folder if not found or --force
-        $this->io->section(sprintf('Distribution Files Copy'));
-        DistInstaller::install(
-            $this->io, 
-            $this->verbose, 
-            self::getInput()->getOption('force-copy')
-        );
+        $this->io->title(sprintf('BackBee 4.x - Standalone Installer%s', ($this->verbose ? ' [VERBOSE]' : '')));
 
         // create default system required folders
         $this->io->section(sprintf('Create Required System Folders'));
-        FolderInstaller::install(
-            $this->io, 
-            $this->verbose
-        );
+        FolderInstaller::install($this->io, $this->verbose);
 
-        // map system required config values
-        $this->io->section(sprintf('Map Required System Values'));
-        ConfigInstaller::installSystemValues(
-            $this->io, 
-            $this->verbose
-        );
-
-        // update environment variables according context
-        $this->io->section(sprintf('Set Environment Context'));
-        ContextInstaller::install(
-            $this->io, 
-            $this->verbose, 
-            self::getInput()->getOption('env')
-        );
-
-        // merge options from params, $_ENV, getenv
-        $options = self::mergeOptionsValues();
-
-        // map custom placeholder config values
-        $this->io->section(sprintf('Config Files Mapping'));
-        ConfigInstaller::installCustomValues(
-            self::$command->getHelper('question'), 
-            self::$input, 
-            self::$output, 
-            $options
-        );
-
-
-        // retro-compatibility check to ensure required data are set even if not parametrized
-        $this->io->section(sprintf('Retro-compatibility check'));
-        ConfigInstaller::ensureRetroCompatibility(
-            self::$command->getHelper('question'), 
-            self::$input, 
-            self::$output, 
-            $options,
-            self::getInput()->getOption('force-optional')
-        );
+        try {
+            $this
+                ->loadDistFiles()
+                ->parseDistFiles()
+                ->setConfigAutoParameters()
+                ->loadDotenv()
+                ->collectValuesFromExistingConfigFiles()
+                ->collectValuesFromParameters()
+                ->collectValuesFromEnv()
+                ->collectValuesFromUserInput()
+                ->substituteValues()
+                ->writeConfigFiles();
+        } catch (\Exception $e) {
+            $this->io->error(sprintf('Warning : %s', $e->getMessage()));
+            return 0;
+        }
 
         // first create database, required to start application
         DatabaseInstaller::createDatabase($this->io);
@@ -270,19 +276,21 @@ class InstallCommand extends AbstractCommand
         $app = new Application();
 
         // update database schema
-        $app->getContainer()->get('core.installer.database')->updateDatabaseSchema(
-            $this->io
+        $app->getContainer()->get('core.installer.database')->updateDatabaseSchema($this->io);
+
+        // print_r([$username, $password]);
+        $app->getContainer()->get('core.installer.sudoer')->createSudoer(
+            $this->io, 
+            $this->configParameters['admin_username']['value'],
+            $this->configParameters['admin_password']['value']
         );
 
-        // create superadmin
-        $username = $options['admin_username']['value'];
-        $password = $options['admin_password']['value'];
-        $app->getContainer()->get('core.installer.sudoer')->createSudoer($this->io, $username , $password);
-
         // create default site
-        $appname = $options['app_name']['value'];
-        $server = $options['server_name']['value'];
-        $app->getContainer()->get('core.installer.site')->createSite($this->io, $appname, $server);
+        $app->getContainer()->get('core.installer.site')->createSite(
+            $this->io, 
+            $this->configParameters['app_name']['value'], 
+            $this->configParameters['server_name']['value']
+        );
         
         // create default layouts
         $app->getContainer()->get('core.installer.layout')->createCleanLayout($this->io);
@@ -311,38 +319,389 @@ class InstallCommand extends AbstractCommand
     }
 
     /**
-     * Merge options definitions with input options values
+     * Undocumented function
      *
-     * @return array
+     * @return InstallCommand
      */
-    protected static function mergeOptionsValues() : array 
+    protected function writeConfigFiles(): InstallCommand
     {
-        $options = self::CONFIG_OPTIONS;
+        $this->io->section(sprintf("Saving config files%s", ($this->overwrite ? ' [OVERWRITE]' : '')));
 
-        // collect values from command parameters
-        $values = self::getInput()->getOptions();
-        foreach (self::CONFIG_OPTIONS as $key => $option) {
-            $options[strtolower($key)] = array_merge($option, ['value' => (isset($values[$key]) ? $values[$key]: null)]);
-        }
-
-        // then collect options values from environement (getenv) if not set
-        foreach (getenv() as $key => $value) {
-            $k = strtolower($key);
-            if (!isset($options[$k])) {
-                $options[$k] = ['mode' => InputOption::VALUE_NONE, 'desc' => $key];
+        $report = [];
+        foreach ($this->files as $filename => $file) {
+            $filename = sprintf('%s/%s', StandaloneHelper::configDir(), $filename);
+            $line = ['file' => $filename, 'stored' => '-'];
+            if (!file_exists($filename) || $this->overwrite) {
+                if (!is_dir(dirname($filename))) {
+                    mkdir(dirname($filename), 0775, true);
+                }
+                file_put_contents($filename, Yaml::dump($file['yml'], 3));
+                $line['stored'] = 'stored';
             }
-            $options[$k]['value'] = (isset($options[$k]['value']) ? $options[$k]['value'] : $value);
+            $report[] = $line;
         }
 
-        // then collect options values from $_ENV
-        foreach ($_ENV as $key => $value) {
-            $k = strtolower($key);
-            if (!isset($options[$k])) {
-                $options[$k] = ['mode' => InputOption::VALUE_NONE, 'desc' => $key];
-            }
-            $options[$k]['value'] = (isset($options[$k]['value']) ? $options[$k]['value'] : $value);
+        // report 
+        if ($this->verbose) {
+            $this->io->table(['File', 'Status'], $report);
         }
+        
+        $this->io->success(vsprintf('Config files saved : %d / %d', [
+            count(array_filter($this->files, function($item) { return $item['saved']; })),
+            count($this->files)
+        ]));
 
-        return $options;
+        return $this;
     }
+
+    /**
+     * Substitute variables in config files yaml with collected values
+     *
+     * @return InstallCommand
+     */
+    protected function substituteValues(): InstallCommand
+    {
+        $this->io->section(sprintf("Store values in config files yaml content"));
+
+        // Store variables without parts by reparsing files content
+        foreach ($this->files as &$file) {
+            if (empty($file['yml'])) {
+                continue;
+            }
+            $options = array_merge($this->configParameters, $this->configAutoParameters);
+            array_walk_recursive($file['yml'], function(&$item) use (&$options) {
+                $match = [];
+                if (is_string($item) && preg_match('/^%%(.*)%%$/', $item, $match)) {
+                    $key = strtolower($match[1]);
+                    if (!empty($options[$key])) {
+                        $item = $options[$key]['value'];
+                        $options[$key]['stored'] = 'placeholder';
+                    }
+                }
+            });
+            $this->configParameters = $options;
+        }
+
+        // Store variables with a path
+        foreach ($this->configParameters as $key => $param) {
+            if (empty($this->files[$param['file']]) || empty($param['path'])) {
+                continue;
+            }
+            self::setValueFromPath($this->files[$param['file']]['yml'], explode(':', $param['path']), $param['value']);
+            $this->configParameters[$key]['stored'] = 'path';
+        }
+
+        // report
+        if ($this->verbose) {
+            $this->io->table(['File', 'Path', 'Value', 'Stored'], array_map(function ($key, $param) {
+                return ([$param['file'], ($param['path'] ?: $key), $param['value'], $param['stored']]);
+            }, array_keys($this->configParameters), $this->configParameters));
+        }
+
+        $this->io->success(sprintf('Vars stored : %d', count($this->configParameters)));
+
+        return $this;
+    }
+
+    /**
+     * Undocumented function
+     *
+     * @return InstallCommand
+     */
+    protected function collectValuesFromUserInput(): InstallCommand
+    {
+        $this->io->section(sprintf("Collect missing values from user input"));
+
+        $requested = 0;
+        foreach ($this->configParameters as $key => $param) {
+            if (InputOption::VALUE_REQUIRED === $param['mode'] && empty($param['value'])) {
+                $this->configParameters[$key]['value'] = $this->requestValue(
+                    sprintf('Please provide a value for config parameter <fg=cyan;options=bold>%s</> : ', $param['desc']),
+                    InputOption::VALUE_REQUIRED === $param['mode'],
+                    (false !== strpos(strtolower($key), 'password')),
+                    $param['value']
+                );
+                $requested++;
+            }
+        }
+
+        // report
+        echo "\n";
+        $this->io->success(sprintf('Input variables collected : %d', $requested));
+
+        return $this;
+    }
+
+        /**
+     * Collect values from env
+     *
+     * @return InstallCommand
+     */
+    protected function collectValuesFromParameters(): InstallCommand
+    {
+        $this->io->section(sprintf("Collect values from command parameters%s", ($this->overwrite ? ' [OVERWRITE]' : '')));
+
+        $report = [];
+        foreach ($this->configParameters as $key => $param) {
+            if (!self::getInput()->hasOption($key) || empty(self::getInput()->getOption($key)) || (!empty($param['value']) && !$this->overwrite)) {
+                continue;
+            }
+            $this->configParameters[$key]['value'] = self::getInput()->getOption($key);
+            $report[] = [$key, $this->configParameters[$key]['value']];
+        }
+
+
+        // report
+        if ($this->verbose) {
+            $this->io->table(['Vars', 'Value'], $report);
+        }
+        $this->io->success(sprintf('Env variables collected : %d', count($report)));
+
+        return $this;
+    }
+
+    /**
+     * Collect values from env
+     *
+     * @return InstallCommand
+     */
+    protected function collectValuesFromEnv(): InstallCommand
+    {
+        $this->io->section(sprintf("Collect values from env%s", ($this->overwrite ? ' [OVERWRITE]' : '')));
+
+        $report = [];
+        foreach ($this->configParameters as $key => $param) {
+            if (!empty($_SERVER[strtoupper($key)]) && (empty($param['value']) || $this->overwrite)) {
+                $this->configParameters[$key]['value'] = $_SERVER[strtoupper($key)];
+                $report[] = [$key, $this->configParameters[$key]['value']];
+            }
+        } 
+
+        // report
+        if ($this->verbose) {
+            $this->io->table(['Vars', 'Value'], $report);
+        }
+        $this->io->success(sprintf('Env variables collected : %d', count($report)));
+
+        return $this;
+    }
+
+    /**
+     * Collect values from existing files if any
+     *
+     * @return InstallCommand
+     */
+    protected function collectValuesFromExistingConfigFiles(): InstallCommand
+    {
+        $this->io->section(sprintf("Collect values from existing config files"));
+
+        $report = [];
+        $files = [];
+        foreach ($this->configParameters as $key => $param) {
+            if (empty($param['file']) || !file_exists($file = sprintf('%s/%s', StandaloneHelper::configDir(), $param['file']))) {
+                continue;
+            }
+            if (empty($files[$file])) {
+                $files[$file] = Yaml::parse(file_get_contents($file));
+            }
+            $path = explode(':', $param['path']);
+            if (!empty($this->configParameters[$key]['value'] = self::getValueFromPath($files[$file], $path))) {
+                $report[] = [$key, $this->configParameters[$key]['value']];
+            }
+        }
+
+        // report
+        if ($this->verbose) {
+            $this->io->table(['Vars', 'Value'], $report);
+        }
+        $this->io->success(sprintf('Existing variables collected : %d', count($report)));
+
+        return $this;
+    }
+
+    /**
+     * Parse config dist files content and search variables values placeholder %%VAR%%
+     *
+     * @return InstallCommand
+     */
+    protected function parseDistFiles(): InstallCommand
+    {
+        $this->io->section(sprintf("Parse dist files for placeholders"));
+
+        $vars = [];
+        foreach ($this->files as $path => $file) {
+            if (empty($file['yml'])) {
+                continue;
+            }
+            array_walk_recursive($file['yml'], function(&$item) use (&$vars, $path) {
+                $match = [];
+                if (preg_match('/^%%(.*)%%$/', $item, $match)) {
+                    $key = strtolower($match[1]);
+                    $vars[] = [$match[1], $path];
+                    if (!in_array($key, array_keys($this->configParameters))) {
+                        $this->configParameters[$key] = [
+                            'file' => $path,
+                            'mode' => InputOption::VALUE_REQUIRED, 
+                            'desc' => ucwords(str_replace(['_', '-'], ' ', $key)), 
+                            'path' => null
+                        ];
+                    }
+                }
+            });
+        }
+
+        if ($this->verbose) {
+            $this->io->table(['Vars', 'File'], $vars);
+        }
+        $this->io->success(sprintf('Variables placeholder found : %d', count($vars)));
+
+        return $this;
+    }
+
+    /**
+     * Load dotenv file .backbee.xxx variables if any
+     *
+     * @return InstallCommand
+     */
+    protected function loadDotenv(): InstallCommand
+    {
+        $this->io->section(sprintf("Load Dotenv .backbee File"));
+
+        $_SERVER['APP_ENV'] = $this->env ?: $_SERVER['APP_ENV'] ?: getenv('APP_ENV');
+        putenv("APP_ENV=" . $_SERVER['APP_ENV']);
+
+        $fileenv = sprintf('%s/.backbee', StandaloneHelper::rootDir());
+
+        if (!file_exists($fileenv)) {
+            $this->io->note(sprintf('No dotenv .backbee file found'));
+            return $this;
+        }
+
+        (new Dotenv())->loadEnv($fileenv);
+
+        // reporting
+        if ($this->verbose && !empty($_SERVER['SYMFONY_DOTENV_VARS'])) {
+            $vars = explode(',', $_SERVER['SYMFONY_DOTENV_VARS']);
+            $envvars = array_map(function($val, $key) { return [$key, $val]; }, $_ENV, array_keys($_ENV));
+            $this->io->table(['Dotenv variable(s)', 'Value'], array_filter($envvars, function($var) use($vars) {
+                return in_array($var[0], $vars);
+            }));
+
+        }
+        $this->io->success(sprintf('Vars loaded  : %s', (empty($_SERVER['SYMFONY_DOTENV_VARS']) ? '-' : $_SERVER['SYMFONY_DOTENV_VARS'])));
+
+        return $this;
+    }
+
+    /**
+     * Set config.yml and services.yml required system configuration values
+     *
+     * @return InstallCommand
+     */
+    protected function setConfigAutoParameters() : InstallCommand
+    {
+        $this->io->section(sprintf("Install Config Auto Parameters"));
+
+        $this->configAutoParameters['debug']['value'] = false;
+        $this->configAutoParameters['dump_directory']['value'] = StandaloneHelper::cacheDir();
+        $this->configAutoParameters['autogenerate']['value'] = true;
+        $this->configAutoParameters['bbapp.cache.dir']['value'] = StandaloneHelper::cacheDir();
+        $this->configAutoParameters['bbapp.log.dir']['value'] = StandaloneHelper::logDir();
+        $this->configAutoParameters['bbapp.data.dir']['value'] = sprintf('%s/Data', StandaloneHelper::repositoryDir());
+        $this->configAutoParameters['secret_key']['value'] = md5(uniqid());
+
+        // reporting
+        if ($this->verbose) {
+            $this->io->table(['File', 'Path', 'Value'], $this->configAutoParameters);
+        }
+        $this->io->success(sprintf('Config auto parameters set : %d', count($this->configAutoParameters)));
+
+        return $this;
+    }
+
+    /**
+     * Load dist config files YAML content
+     *
+     * @return InstallCommand
+     */
+    protected function loadDistFiles(): InstallCommand
+    {
+        $this->io->section(sprintf("Load Dist Config Files"));
+
+        $finder = new Finder();
+        $this->files = [];
+        $distdir = StandaloneHelper::distDir() . ('/' === substr(StandaloneHelper::distDir(), -1) ? '' : '/');
+        foreach ($finder->files()->name('*.yml.dist')->in($distdir) as $file) {
+            $uid = str_replace([$distdir, '.dist'], '', $file->getRealPath());
+            $this->files[$uid] = ['yml' => Yaml::parse(file_get_contents($file->getRealPath())), 'saved' => false];
+        }
+
+        // reporting
+        if ($this->verbose) {
+            $this->io->table(['Dist file'], array_map(function($item) { return [$item]; }, array_keys($this->files)));
+        }
+        $this->io->success(sprintf('Dist files loaded : %d', count($this->files)));
+        return $this;
+    }
+
+    /**
+     * Request parameters values from user
+     *
+     * @param string $msg
+     * @param boolean|null $req
+     * @param boolean|null $hidden
+     * @param string|null $default
+     * @return string|null
+     */
+    protected function requestValue(string $msg, ?bool $req = false, ?bool $hidden = null, ?string $default = null) : ?string
+    {
+        $question = new Question($msg, $default);
+        if ($req) {
+            $question->setValidator(function ($answer) {
+                if (empty($answer)) {
+                    throw new \RuntimeException('This value is required');
+                }
+                return $answer;
+            });
+        }
+        $question->setHidden($hidden);
+        return self::$command->getHelper('question')->ask(self::$input, self::$output, $question);
+    }
+
+    /**
+     * Get a value in array from path segments
+     *
+     * @param array $ayml
+     * @param array $path
+     * @param mixed $value
+     * @return mixed
+     */
+    protected static function getValueFromPath(array &$yaml, array $path)
+    {
+        $key = array_shift($path);
+        if (empty(count($path))) {
+            return (isset($yaml[$key]) ? $yaml[$key] : null);
+        } else {
+            return self::getValueFromPath($yaml[$key], $path);
+        }
+    }
+
+    /**
+     * Set a value in array from path segments
+     *
+     * @param array $ayml
+     * @param array $path
+     * @param mixed $value
+     * @return void
+     */
+    protected static function setValueFromPath(array &$yaml, array $path, $value): void
+    {
+        $key = array_shift($path);
+        if (empty(count($path))) {
+            $yaml[$key] = $value;
+        } else {
+            self::setValueFromPath($yaml[$key], $path, $value);
+        }
+    }
+
 }
