@@ -39,7 +39,6 @@ use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\OptimisticLockException;
 use Exception;
 use Psr\Log\LoggerInterface;
-use Symfony\Component\Security\Acl\Domain\UserSecurityIdentity;
 
 /**
  * Class ContentManager
@@ -235,7 +234,7 @@ class ContentManager
         try {
             $contents = $this->entyMgr->getRepository(Revision::class)->findBy(
                 [
-                    '_owner' => UserSecurityIdentity::fromToken($this->uniqToken),
+                    '_owner' => BBUserToken::getUserSecurityIdentityFromToken($this->uniqToken),
                     '_state' => [Revision::STATE_ADDED, Revision::STATE_MODIFIED, Revision::STATE_TO_DELETE],
                     '_content' => array_merge(
                         $this->getGlobalContentsUids(),
@@ -531,7 +530,7 @@ class ContentManager
         return $this->entyMgr->getRepository(Revision::class)->findBy(
             [
                 '_state' => Revision::STATE_TO_DELETE,
-                '_owner' => UserSecurityIdentity::fromToken($this->uniqToken),
+                '_owner' => BBUserToken::getUserSecurityIdentityFromToken($this->uniqToken),
                 '_content' => $this->getUidsFromPage($page, $token),
             ]
         );

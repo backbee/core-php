@@ -24,11 +24,22 @@ namespace BackBeeCloud\Security\User;
 use BackBee\Security\User;
 
 /**
+ * Class UserDataFormatter
+ *
+ * @package BackBeeCloud\Security\User
+ *
  * @author Quentin Guitard <quentin.guitard@lp-digital.fr>
  */
 class UserDataFormatter
 {
-    public static function format(User $user)
+    /**
+     * Get user formatted.
+     *
+     * @param User $user
+     *
+     * @return array
+     */
+    public static function format(User $user): array
     {
         return [
             'id' => $user->getId(),

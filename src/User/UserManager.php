@@ -23,8 +23,13 @@ namespace BackBeeCloud\User;
 
 use BackBee\Security\User;
 use Doctrine\ORM\EntityManager;
+use Doctrine\ORM\Internal\Hydration\IterableResult;
 
 /**
+ * Class UserManager
+ *
+ * @package BackBeeCloud\User
+ *
  * @author Eric Chau <eric.chau@lp-digital.fr>
  */
 class UserManager
@@ -34,12 +39,24 @@ class UserManager
      */
     private $entityManager;
 
+    /**
+     * UserManager constructor.
+     *
+     * @param EntityManager $entityManager
+     */
     public function __construct(EntityManager $entityManager)
     {
         $this->entityManager = $entityManager;
     }
 
-    public function getAll($returnIterator = false)
+    /**
+     * Get all
+     *
+     * @param bool $returnIterator
+     *
+     * @return array|IterableResult|int|string
+     */
+    public function getAll(bool $returnIterator = false)
     {
         $query = $this->entityManager->getRepository(User::class)->createQueryBuilder('u')->getQuery();
 
@@ -54,11 +71,11 @@ class UserManager
     /**
      * Returns true if provided user is the first user created, else false.
      *
-     * @param  User $user
+     * @param User $user
      *
      * @return bool
      */
-    public function isMainUser(User $user)
+    public function isMainUser(User $user): bool
     {
         return 1 === $user->getId();
     }
