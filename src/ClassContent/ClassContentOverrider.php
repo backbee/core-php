@@ -128,6 +128,7 @@ class ClassContentOverrider
             $this->getClassContentDirectoryBySourceName($definition->getSourceName()),
             $contentType
         );
+
         $data = $this->yamlReader->read($sourceYamlPath);
 
         $target = new ArrayObject($data[$this->getNameFromContentType($contentType)]);
@@ -169,7 +170,7 @@ class ClassContentOverrider
             }
         }
 
-        return dirname($this->app->getBundle('core')->getBaseDirectory()) . '/res/ClassContent';
+        return $this->app->getResDir() . '/ClassContent';
     }
 
     /**

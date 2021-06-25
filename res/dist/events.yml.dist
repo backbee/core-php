@@ -1,3 +1,0 @@
-bbapplication.init:
-    listeners:
-        - [ App\EventListener\AppListener, onApplicationInit, -7000 ]

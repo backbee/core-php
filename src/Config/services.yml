@@ -343,6 +343,7 @@ services:
     # Structure's services
     cloud.structure.schema_parser:
         class: BackBeeCloud\Structure\DefaultSchemaParser
+        arguments: [ "@service_container" ]
 
     cloud.structure.content_builder:
         class: BackBeeCloud\Structure\ContentBuilder
@@ -722,11 +723,6 @@ services:
         class: BackBeeCloud\Listener\CacheListener
         arguments:
             [ '@core.redis.manager' ]
-
-    core.core.listener:
-        class: BackBeeCloud\Listener\CoreListener
-        arguments:
-            [ '@bbapp' ]
 
     core.class_content.video.listener:
         class: BackBeeCloud\Listener\ClassContent\VideoListener

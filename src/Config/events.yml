@@ -5,17 +5,9 @@ bbapplication.init:
         - [ BackBee\ClassContent\Listener\ClassContentListener, onApplicationInit ]
         - [ BackBee\Renderer\Listener\TwigListener, onApplicationReady ]
         # BackBee Cloud listeners
-        - [ '@core.core.listener', forceClassContentLoadOnApplicationInit, -7999 ]
-        - [ '@core.core.listener', onApplicationInit, 200 ]
-        - [ '@core.page.listener', onApplicationInit ]
         - [ BackBeeCloud\Listener\UserRightListener, onApplicationInit ]
         - [ "@cloud.classcontent_overrider.listener", onApplicationInit, -7998 ]
         - [ '@core.sitemap.listener', onApplicationInit ]
-
-bbapplication.start:
-    listeners:
-        # BackBee Cloud listeners
-        - [ '@core.core.listener', onApplicationStart, -50 ]
 
 bbapplication.stop:
     listeners:
@@ -43,9 +35,7 @@ kernel.exception:
         - [ "@cloud.api.user_controller.listener", onKernelException, 100 ]
         - [ '@core.page.listener', onPageNotFoundException, 100 ]
         - [ @cloud.disqus_listener, onDisqusControlledException, 100 ]
-        - [ '@core.core.listener', onAuthenticationException, 100 ]
         - [ "@api.multilang.listener", onMultiLangException, 100 ]
-        - [ '@core.core.listener', onKernelException, 50 ]
         - [ BackBeeCloud\ReCaptcha\ReCaptchaListener, onRecaptchaFailedValidationException, 100 ]
 
 kernel.controller:
@@ -55,7 +45,6 @@ kernel.controller:
         - [ @rest.listener.validation, onKernelController ]
         - [ @rest.listener.pagination, onKernelController ]
         # BackBee Cloud listeners
-        - [ '@core.core.listener', onKernelController ]
         - [ "@cloud.api.user_right.listener", onKernelController ]
 
 kernel.response:

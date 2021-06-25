@@ -21,35 +21,60 @@
 
 namespace BackBeeCloud\Structure;
 
+use BackBee\DependencyInjection\ContainerInterface;
+use InvalidArgumentException;
 use Symfony\Component\Yaml\Yaml;
 
 /**
+ * Class DefaultSchemaParser
+ *
+ * @package BackBeeCloud\Structure
+ *
  * @author Eric Chau <eric.chau@lp-digital.fr>
  */
 class DefaultSchemaParser implements SchemaParserInterface
 {
+    /**
+     * @var ContainerInterface
+     */
+    private $container;
+
+    /**
+     * DefaultSchemaParser constructor.
+     *
+     * @param ContainerInterface $container
+     */
+    public function __construct(ContainerInterface $container)
+    {
+        $this->container = $container;
+    }
+
     /**
      * {@inheritdoc}
      */
     public function getSchema($name)
     {
         if (1 !== preg_match('~_schema$~', $name)) {
-            $name = $name . '_schema';
+            $name .= '_schema';
         }
 
         $path = realpath(sprintf('%s/%s.yml', $this->basedir(), $name));
         if (false === $path) {
-            throw new \InvalidArgumentException(sprintf(
-                'Cannot find structure schema for "%s".',
-                $name
-            ));
+            throw new InvalidArgumentException(
+                sprintf(
+                    'Cannot find structure schema for "%s".',
+                    $name
+                )
+            );
         }
 
         if (!is_readable($path)) {
-            throw new \InvalidArgumentException(sprintf(
-                'Cannot read the file located at "%s".',
-                $path
-            ));
+            throw new InvalidArgumentException(
+                sprintf(
+                    'Cannot read the file located at "%s".',
+                    $path
+                )
+            );
         }
 
         return Yaml::parse(file_get_contents($path));
@@ -60,8 +85,8 @@ class DefaultSchemaParser implements SchemaParserInterface
      *
      * @return string
      */
-    protected function basedir()
+    protected function basedir(): string
     {
-        return realpath(__DIR__ . '/../../res/structures');
+        return realpath($this->container->getParameter('bbapp.res.dir') . '/structures');
     }
 }
