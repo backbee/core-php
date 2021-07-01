@@ -21,17 +21,30 @@
 
 namespace BackBeeCloud\Translation;
 
+use Exception;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\Finder\Finder;
 use Symfony\Component\Translation\Loader\YamlFileLoader;
 use Symfony\Component\Translation\Translator;
 
 /**
+ * Class TranslatorFactory
+ *
+ * @package BackBeeCloud\Translation
+ *
  * @author Eric Chau <eric.chau@lp-digital.fr>
  */
 class TranslatorFactory
 {
-    public static function getTranslator(ContainerBuilder $container)
+    /**
+     * Get translator.
+     *
+     * @param ContainerBuilder $container
+     *
+     * @return Translator
+     * @throws Exception
+     */
+    public static function getTranslator(ContainerBuilder $container): Translator
     {
         $translator = new Translator(
             $container->getParameter('bbapp.locale'),
@@ -42,16 +55,29 @@ class TranslatorFactory
         $translator->addLoader('yaml', new YamlFileLoader());
 
         $translationDirs = [];
-        foreach ($container->findTaggedServiceIds('bundle') as $serviceId => $tagData) {
-            if (
-                $container->has($serviceId)
-                && $container->get($serviceId) instanceof HasTranslatableResourceInterface
-            ) {
-                $translationDirs[] = $container->get($serviceId)->getTranslationDirectory();
+
+        try {
+            foreach ($container->findTaggedServiceIds('bundle') as $serviceId => $tagData) {
+                if (
+                    $container->has($serviceId)
+                    && $container->get($serviceId) instanceof HasTranslatableResourceInterface
+                ) {
+                    $translationDirs[] = $container->get($serviceId)->getTranslationDirectory();
+                }
             }
+        } catch (Exception $exception) {
+            $container->get('logger')->error(
+                sprintf(
+                    '%s : %s :%s',
+                    __CLASS__,
+                    __FUNCTION__,
+                    $exception->getMessage()
+                )
+            );
         }
 
         $translationDirs[] = $container->getParameter('bbapp.root.dir') . '/translations';
+        $translationDirs[] = $container->getParameter('bbapp.res.dir') . '/translations';
         foreach ($translationDirs as $directory) {
             if (is_dir($directory)) {
                 $finder = new Finder();

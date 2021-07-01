@@ -5,6 +5,7 @@ bbapplication.init:
         - [ BackBee\ClassContent\Listener\ClassContentListener, onApplicationInit ]
         - [ BackBee\Renderer\Listener\TwigListener, onApplicationReady ]
         # BackBee Cloud listeners
+        - [ '@core.page.listener', onApplicationInit ]
         - [ BackBeeCloud\Listener\UserRightListener, onApplicationInit ]
         - [ "@cloud.classcontent_overrider.listener", onApplicationInit, -7998 ]
         - [ '@core.sitemap.listener', onApplicationInit ]
