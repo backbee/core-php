@@ -24,6 +24,7 @@ namespace BackBeeCloud\Listener\Api;
 use BackBee\Controller\Event\PostResponseEvent;
 use BackBee\Rest\Controller\ClassContentController;
 use BackBee\Rest\Controller\UserController;
+use BackBee\Security\Exception\SecurityException;
 use BackBee\Security\SecurityContext;
 use BackBeeCloud\Entity\GlobalContent;
 use BackBeeCloud\Entity\PageManager;
@@ -78,10 +79,10 @@ class UserRightListener
     private $pageCategoryManager;
 
     /**
-     * @param \Doctrine\ORM\EntityManagerInterface           $entityManager
-     * @param \BackBee\Security\SecurityContext              $securityContext
-     * @param \BackBeeCloud\Entity\PageManager               $pageManager
-     * @param \BackBeeCloud\PageType\TypeManager             $pageTypeManager
+     * @param \Doctrine\ORM\EntityManagerInterface $entityManager
+     * @param \BackBee\Security\SecurityContext $securityContext
+     * @param \BackBeeCloud\Entity\PageManager $pageManager
+     * @param \BackBeeCloud\PageType\TypeManager $pageTypeManager
      * @param \BackBeeCloud\PageCategory\PageCategoryManager $pageCategoryManager
      */
     public function __construct(
@@ -105,9 +106,22 @@ class UserRightListener
      */
     public function onKernelException(GetResponseForExceptionEvent $event): void
     {
+        if ($event->getException() instanceof AuthenticationCredentialsNotFoundException) {
+            $event->setResponse(
+                new JsonResponse(
+                    [
+                        'message' => $event->getException()->getMessage(),
+                    ],
+                    Response::HTTP_UNAUTHORIZED,
+                    [
+                        'code' => SecurityException::EXPIRED_AUTH,
+                    ]
+                )
+            );
+        }
+
         if (
-            $event->getException() instanceof UserRightUnauthorizedException ||
-            $event->getException() instanceof AuthenticationCredentialsNotFoundException
+            $event->getException() instanceof UserRightUnauthorizedException
         ) {
             $event->setResponse(
                 new JsonResponse([
@@ -126,7 +140,6 @@ class UserRightListener
                     'reason' => 'access_denied_because_not_enough_right',
                 ], Response::HTTP_FORBIDDEN)
             );
-
         }
     }
 

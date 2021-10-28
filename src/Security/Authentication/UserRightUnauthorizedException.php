@@ -26,7 +26,12 @@ namespace BackBeeCloud\Security\Authentication;
  */
 class UserRightUnauthorizedException extends \RuntimeException
 {
-    public static function create()
+    /**
+     * Create.
+     *
+     * @return \BackBeeCloud\Security\Authentication\UserRightUnauthorizedException
+     */
+    public static function create(): UserRightUnauthorizedException
     {
         return new self('You must be authenticated to complete this action.');
     }

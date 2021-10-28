@@ -59,6 +59,8 @@ class AboutController extends AbstractController
      */
     public function getInformation(): JsonResponse
     {
+        $this->assertIsAuthenticated();
+
         $packages = [];
         $installedFile = StandaloneHelper::rootDir() . DIRECTORY_SEPARATOR .
             'vendor' . DIRECTORY_SEPARATOR .

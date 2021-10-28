@@ -26,6 +26,7 @@ use BackBee\ClassContent\ContentSet;
 use BackBee\Renderer\AbstractRenderer;
 use BackBee\Security\SecurityContext;
 use Symfony\Component\Security\Core\Exception\AuthenticationCredentialsNotFoundException;
+use Symfony\Component\Security\Core\Exception\CredentialsExpiredException;
 
 /**
  * Class bbcontent
@@ -34,8 +35,8 @@ use Symfony\Component\Security\Core\Exception\AuthenticationCredentialsNotFoundE
  *
  * @package BackBee\Renderer\Helper
  *
- * @author e.chau <eric.chau@lp-digital.fr>
-*  @author f.kroockmann <florian.kroockmann@lp-digital.fr>
+ * @author  e.chau <eric.chau@lp-digital.fr>
+ * @author  f.kroockmann <florian.kroockmann@lp-digital.fr>
  */
 class bbcontent extends AbstractHelper
 {
@@ -59,7 +60,7 @@ class bbcontent extends AbstractHelper
     private $options;
 
     /**
-     * bbcontent constructor.
+     * Constructor.
      *
      * @param AbstractRenderer $renderer
      */
@@ -108,7 +109,15 @@ class bbcontent extends AbstractHelper
             $result = ($securityContext instanceof SecurityContext &&
                 null !== $this->getRenderer()->getApplication()->getBBUserToken() &&
                 $securityContext->isGranted('VIEW', $this->content));
-        } catch (AuthenticationCredentialsNotFoundException $e) {
+        } catch (AuthenticationCredentialsNotFoundException | CredentialsExpiredException $exception) {
+            $this->getRenderer()->getApplication()->getLogging()->warning(
+                sprintf(
+                    '%s : %s :%s',
+                    __CLASS__,
+                    __FUNCTION__,
+                    $exception->getMessage()
+                )
+            );
             $result = false;
         }
 
@@ -246,9 +255,9 @@ class bbcontent extends AbstractHelper
         foreach ($this->attributes as $key => $value) {
             if (null !== $value) {
                 $result .= " $key=\"" . (is_bool($value) ? ($value ? 'true' : 'false') : implode(
-                    ' ',
-                    (array)$value
-                )) . '"';
+                        ' ',
+                        (array)$value
+                    )) . '"';
             }
         }
 
