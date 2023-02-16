@@ -292,7 +292,7 @@ class PageContentManager
         if ($firstContent instanceof AbstractClassContent) {
             $curPos = array_search($firstContent->getUid(), $orders, true);
             foreach ($contents as $content) {
-                if (null !== $content && $curPos > $pos = array_search($content->getUid(), $orders, true)) {
+                if ($content !== null && $curPos > $pos = array_search($content->getUid(), $orders, true)) {
                     $curPos = $pos;
                     $firstContent = $content;
                 }

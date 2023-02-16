@@ -553,9 +553,9 @@ class ContentManager
         try {
             $images = $this->entyMgr->getRepository(Image::class)->findBy(['_uid' => $this->getUidsFromPage($page)]);
 
-            if (false === empty($images)) {
+            if (empty($images) === false) {
                 foreach ($images as $image) {
-                    if (null !== $image->image->path) {
+                    if ($image->image->path !== null) {
                         $entries[] = [
                             'uid' => $image->image->getUid(),
                             'original_name' => $image->image->originalname,

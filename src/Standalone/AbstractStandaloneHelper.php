@@ -169,66 +169,13 @@ abstract class AbstractStandaloneHelper
      */
     public static function getCachedResponse(Application $app, Request $request): ?Response
     {
-        $redisClient = $app->getContainer()->get('core.redis.manager')->getClient();
         $response = null;
 
-        try {
-            $settings = $app->getConfig()->getSection('redis');
-
-            if (
-                (isset($settings['disable_page_cache']) && true === $settings['disable_page_cache']) ||
-                null === $redisClient
-            ) {
-                return null;
-            }
-        } catch (Exception $exception) {
-            $app->getLogging()->error(
-                sprintf(
-                    '%s : %s :%s',
-                    __CLASS__,
-                    __FUNCTION__,
-                    $exception->getMessage()
-                )
-            );
-        }
-
         if (!$request->cookies->has(CacheListener::COOKIE_DISABLE_CACHE) && $request->isMethod('get')) {
-            try {
-                $redisClient->connect();
-                $redisClient->select($settings['page_cache_db'] ?? 0);
-            } catch (Exception $exception) {
-                $app->getLogging()->error(
-                    sprintf(
-                        '%s : %s :%s',
-                        __CLASS__,
-                        __FUNCTION__,
-                        $exception->getMessage()
-                    )
-                );
-                return null;
-            }
-
-            $requestUri = $request->getRequestUri();
-            $key = sprintf(
-                '%s:%s[%s]',
-                static::appName($app->getContainer()),
-                $requestUri,
-                UserAgent::getDeviceType()
+            $redisManager = $app->getContainer()->get('core.redis.manager');
+            $response = $redisManager->getKey(
+                $request->getRequestUri()
             );
-            if ($result = $redisClient->get($key)) {
-                $contentType = 'text/html';
-                if (1 === preg_match('~\.css$~', $requestUri)) {
-                    $contentType = 'text/css';
-                }
-
-                $response = new Response(
-                    $result,
-                    Response::HTTP_OK,
-                    [
-                        'Content-Type' => $contentType,
-                    ]
-                );
-            }
         }
 
         return $response;

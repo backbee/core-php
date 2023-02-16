@@ -23,8 +23,10 @@ namespace BackBeeCloud\Listener;
 
 use BackBee\Cache\RedisManager;
 use BackBee\Controller\Event\PostResponseEvent;
+use BackBee\Event\Event;
 use BackBee\HttpClient\UserAgent;
-use Predis\Client;
+use BackBee\Site\Site;
+use Predis\ClientInterface;
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -33,32 +35,39 @@ use Symfony\Component\HttpKernel\Event\FilterResponseEvent;
 /**
  * Class CacheListener
  *
- * @package BackBeeCloud\Listener
- *
  * @author  Eric Chau <eric.chau@lp-digital.fr>
+ * @author  Djoudi Bensid <d.bensid@team-one.fr>
  */
 class CacheListener
 {
     public const COOKIE_DISABLE_CACHE = 'DISABLECACHE';
 
     /**
-     * @var Client
+     * @var ClientInterface
      */
-    protected static $redisClient;
+    protected static ClientInterface $redisClient;
 
     /**
      * @var RedisManager
      */
-    private static $redisManager;
+    protected static RedisManager $redisManager;
+
+    /**
+     * @var \BackBee\Site\Site
+     */
+    protected static Site $site;
 
     /**
      * CacheListener constructor.
      *
-     * @param RedisManager $redisManager
+     * @param RedisManager       $redisManager
+     * @param \BackBee\Site\Site $site
      */
-    public function __construct(RedisManager $redisManager)
+    public function __construct(RedisManager $redisManager, Site $site)
     {
         self::$redisManager = $redisManager;
+        self::$redisClient = self::$redisManager->getClient();
+        self::$site = $site;
     }
 
     /**
@@ -116,26 +125,23 @@ class CacheListener
             $response instanceof JsonResponse
             || Response::HTTP_OK !== $response->getStatusCode()
             || !$request->isMethod('get')
-            || 'default' !== $request->attributes->get('_route')
-            || null !== $app->getBBUserToken()
+            || $request->attributes->get('_route') !== 'default'
+            || (null !== $app->getBBUserToken())
         ) {
             return;
         }
 
-        if (null === $redisClient = self::$redisManager->getClient()) {
-            return;
-        }
-
-        $redisClient->set(
+        self::$redisClient->set(
             $key = sprintf(
                 '%s:%s[%s]',
-                $app->getSite()->getLabel(),
+                self::$site->getLabel(),
                 $request->getRequestUri(),
                 UserAgent::getDeviceType()
             ),
             $response->getContent()
         );
-        $redisClient->expire($key, 60 * 60 * 24);
+
+        self::$redisClient->expire($key, 60 * 60 * 24);
     }
 
     /**
@@ -149,11 +155,13 @@ class CacheListener
             return;
         }
 
-        if (0 === $event->getResponse()->headers->get('x-published-count')) {
+        if ($event->getResponse()->headers->get('x-published-count') === 0) {
             return;
         }
 
-        self::$redisManager->removePageCache($event->getApplication()->getSite()->getLabel());
+        self::$redisManager->removePageCache(
+            self::$site->getLabel()
+        );
     }
 
     /**
@@ -167,11 +175,13 @@ class CacheListener
             return;
         }
 
-        if (0 === $event->getResponse()->headers->get('x-published-page-count')) {
+        dump('aaaaaaaaaaaaaaaaa'); die;
+
+        if ($event->getResponse()->headers->get('x-published-page-count') === 0) {
             return;
         }
 
-        self::$redisManager->removePageCache($event->getApplication()->getSite()->getLabel());
+        self::$redisManager->removePageCache(self::$site->getLabel());
     }
 
     /**
@@ -185,7 +195,7 @@ class CacheListener
             return;
         }
 
-        self::$redisManager->removePageCache($event->getApplication()->getSite()->getLabel());
+        self::$redisManager->removePageCache(self::$site->getLabel());
     }
 
     /**

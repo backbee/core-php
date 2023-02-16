@@ -697,7 +697,7 @@ services:
     core.redis.manager:
         class: BackBee\Cache\RedisManager
         arguments:
-            [ '@config', '@backbee.logger' ]
+            [ '@config', '@service_container', '@backbee.logger' ]
 
     # Class content
     core.class_content.media.video.manager:
@@ -708,7 +708,7 @@ services:
     core.cache.listener:
         class: BackBeeCloud\Listener\CacheListener
         arguments:
-            [ '@core.redis.manager' ]
+            [ '@core.redis.manager', '@site' ]
 
     core.core.listener:
         class: BackBeeCloud\Listener\CoreListener

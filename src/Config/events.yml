@@ -290,6 +290,7 @@ backbeecloud.api.controller.contentcontroller.delete.postcall:
 backbeecloud.api.controller.pagecontroller.post.postcall:
     listeners:
         - [ '@core.log.page.listener', onPostActionPostCall ]
+        - [ '@core.cache.listener', onChangePostCall ]
 
 backbeecloud.api.controller.pagecontroller.put.postcall:
     listeners:
@@ -298,7 +299,7 @@ backbeecloud.api.controller.pagecontroller.put.postcall:
 
 backbeecloud.api.controller.tagcontroller.post.postcall:
     listeners:
-        - [ '@core.log.tag.listener', onPostActionPostCall ]
+        - [ '@core.log.tag.listener', onPublishPostCall ]
 
 backbeecloud.api.controller.tagcontroller.put.postcall:
     listeners:
@@ -322,6 +323,11 @@ backbeecloud.api.controller.contentcontroller.publishall.postcall:
     listeners:
         # BackBee Cloud listeners
         - [ '@core.cache.listener', onPublishAllPostCall ]
+
+backbeecloud.api.controller.contentcontroller.commitpage.postcall:
+    listeners:
+        # BackBee Cloud listeners
+        - [ '@core.cache.listener', onPublishPostCall ]
 
 backbeecloud.controller.contactcontroller.send.precall:
     listeners:
