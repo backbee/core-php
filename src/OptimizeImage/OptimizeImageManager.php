@@ -407,4 +407,44 @@ class OptimizeImageManager
             $path
         );
     }
+
+    /**
+     * Generates an image optimized for LinkedIn / Open Graph (1200x630).
+     *
+     * @param null|string $path
+     *
+     * @return string
+     */
+    public function getLinkedInImagePath(?string $path): string
+    {
+        if (empty($path)) {
+            return '';
+        }
+
+        $filesystem = new Filesystem();
+        $mediaPath = $this->getMediaPath($path);
+
+        if ($this->isValidToOptimize($mediaPath) === false) {
+            return $path;
+        }
+
+        $formatKey = 'linkedin';
+        $filename = OptimizeImageUtils::genericSizeFilename($path, $formatKey, 'jpg');
+        $outputPath = $this->getMediaPath($filename);
+
+        if ($filesystem->exists($outputPath)) {
+            return $filename;
+        }
+
+        $options = array_merge(self::DEFAULT_SETTINGS, [
+            'resize'  => '1200x630^',
+            'gravity' => 'center',
+            'extent'  => '1200x630',
+            'quality' => '85',
+        ]);
+
+        $this->convert($mediaPath, $outputPath, $options);
+
+        return $filesystem->exists($outputPath) ? $filename : $path;
+    }
 }
